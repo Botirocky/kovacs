@@ -1,26 +1,30 @@
 # kovács
 
-Saját, nyílt forrású kódoló AI agent. Helyben fut, a modell az Ollamán (alap: `qwen3.6:35b-a3b`).
-Függőség nincs, csak Python standard könyvtár.
+My own open-source coding AI agent. It runs locally with a model on Ollama (default: `qwen3.6:35b-a3b`). No dependencies, only the Python standard library.
 
-## Eszközök
+## Tools
 
-`read_file`, `list_dir`, `write_file`, `edit_file` (pontos szövegcsere), `run_bash`.
-Írás és parancsfuttatás előtt rákérdez (`i` = igen, bármi más = elutasítás, a szöveg megjegyzésként visszamegy a modellnek).
+`read_file`, `list_dir`, `write_file`, `edit_file` (exact text replacement), `run_bash`.
 
-## Használat
+Before it writes a file or runs a command it asks for approval: `i` = yes, anything else = no, and your text goes back to the model as a comment.
+
+## Usage
 
 ```sh
 uv tool install -e .
-kovacs                          # interaktív
-kovacs "javítsd a hibás tesztet" # egyszeri feladat
-kovacs -y "..."                 # jóváhagyás nélkül
+kovacs                           # interactive
+kovacs "fix the failing test"    # one-off task
+kovacs -y "..."                  # no approval prompts
 ```
 
-Környezeti változók: `KOVACS_MODEL`, `KOVACS_HOST` (alap: `http://localhost:11434`).
+Environment variables: `KOVACS_MODEL`, `KOVACS_HOST` (default: `http://localhost:11434`).
 
-## Teszt
+## Tests
 
 ```sh
 uv run pytest
 ```
+
+## License
+
+MIT, see [LICENSE](LICENSE).
