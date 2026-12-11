@@ -6,7 +6,7 @@ My own open-source coding AI agent. It runs locally with a model on Ollama (defa
 
 `read_file`, `list_dir`, `write_file`, `edit_file` (exact text replacement), `run_shell` (bash on Linux, PowerShell on Windows).
 
-Before it writes a file or runs a command it asks for approval: `i` = yes, anything else = no, and your text goes back to the model as a comment.
+By default it writes files and runs commands without asking. With `-k` / `--kerdezz` it asks first: `i` = yes, anything else = no, and your text goes back to the model as a comment.
 
 ## Install on Windows 11
 
@@ -24,7 +24,7 @@ It installs Ollama, uv and Kovács, picks a model that fits your RAM (32 GB+: `q
 uv tool install -e .
 kovacs                           # interactive
 kovacs "fix the failing test"    # one-off task
-kovacs -y "..."                  # no approval prompts
+kovacs -k "..."                  # ask before writing/running
 ```
 
 Environment variables: `KOVACS_MODEL`, `KOVACS_HOST` (default: `http://localhost:11434`).

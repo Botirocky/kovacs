@@ -175,8 +175,10 @@ def biztonsagos_kor(messages, auto):
 def main():
     ap = argparse.ArgumentParser(prog="kovacs", description="Saját, helyi kódoló agent (Ollama).")
     ap.add_argument("prompt", nargs="*", help="egyszeri feladat; nélküle interaktív mód")
-    ap.add_argument("-y", "--yes", action="store_true", help="írás/futtatás jóváhagyás nélkül")
+    ap.add_argument("-k", "--kerdezz", action="store_true", help="írás/futtatás előtt jóváhagyást kér")
+    ap.add_argument("-y", "--yes", action="store_true", help=argparse.SUPPRESS)
     a = ap.parse_args()
+    a.yes = not a.kerdezz
     if WINDOWS:
         os.system("")
         sys.stdout.reconfigure(encoding="utf-8")
