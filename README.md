@@ -4,9 +4,19 @@ My own open-source coding AI agent. It runs locally with a model on Ollama (defa
 
 ## Tools
 
-`read_file`, `list_dir`, `write_file`, `edit_file` (exact text replacement), `run_bash`.
+`read_file`, `list_dir`, `write_file`, `edit_file` (exact text replacement), `run_shell` (bash on Linux, PowerShell on Windows).
 
 Before it writes a file or runs a command it asks for approval: `i` = yes, anything else = no, and your text goes back to the model as a comment.
+
+## Install on Windows 11
+
+Download [`telepito.bat`](https://raw.githubusercontent.com/Botirocky/kovacs/main/telepito.bat) and double-click it. Or paste this into PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/Botirocky/kovacs/main/telepito.ps1 | iex
+```
+
+It installs Ollama, uv and Kovács, picks a model that fits your RAM (32 GB+: `qwen3.6:35b-a3b`, 16 GB+: `qwen3:8b`, less: `qwen3:4b`), downloads it, and puts a Kovács icon on the desktop.
 
 ## Usage
 

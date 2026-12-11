@@ -3,17 +3,21 @@ import json
 import os
 import subprocess
 import sys
+import urllib.error
 import urllib.request
 from pathlib import Path
 
 HOST = os.environ.get("KOVACS_HOST", "http://localhost:11434")
 MODEL = os.environ.get("KOVACS_MODEL", "qwen3.6:35b-a3b")
 MAX_OUT = 20000
+WINDOWS = os.name == "nt"
+SHELL = "PowerShell" if WINDOWS else "bash"
 
 SYSTEM = """Te Kovács vagy, egy kódoló agent a felhasználó gépén.
 Munkakönyvtár: {cwd}
+Rendszer: {rendszer}, a run_shell parancsai {shell} szintaxisúak legyenek.
 Eszközökkel dolgozz: olvass fájlt mielőtt szerkesztesz, kis célzott edit_file módosításokat csinálj,
-futtass teszteket run_bash-sel. Ne találgass, nézd meg. Válaszolj röviden, a felhasználó nyelvén.
+futtass teszteket run_shell-lel. Ne találgass, nézd meg. Válaszolj röviden, a felhasználó nyelvén.
 A felhasználó a saját gépén dolgozik, ő dönt. Amit kér, azt csináld meg: ne vitatkozz, ne kioktass,
 ne kérdezz vissza feleslegesen, ne javasolj helyette mást. A változást eszközzel írd a fájlba, ne csak mutasd. Ha elutasít egy lépést, a megjegyzése szerint folytasd.
 Csak akkor szólj egy mondatban, ha a lépés adatot törölne vagy felülírna, és utána csináld, ha megerősíti."""
@@ -45,7 +49,7 @@ TOOLS = [
         old="lecserélendő szöveg",
         new="új szöveg",
     ),
-    tool("run_bash", "Shell parancs futtatása a munkakönyvtárban.", command="parancs"),
+    tool("run_shell", f"{SHELL}-parancs futtatása a munkakönyvtárban.", command="parancs"),
 ]
 
 
@@ -54,7 +58,7 @@ def clip(s):
 
 
 def read_file(path):
-    lines = Path(path).read_text(errors="replace").splitlines()
+    lines = Path(path).read_text(encoding="utf-8", errors="replace").splitlines()
     return clip("\n".join(f"{i:5}  {line}" for i, line in enumerate(lines, 1)))
 
 
@@ -65,34 +69,36 @@ def list_dir(path):
 def write_file(path, content):
     p = Path(path)
     p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(content)
+    p.write_text(content, encoding="utf-8")
     return f"kiírva: {path} ({len(content)} karakter)"
 
 
 def edit_file(path, old, new):
     p = Path(path)
-    text = p.read_text()
+    text = p.read_text(encoding="utf-8")
     n = text.count(old)
     if n != 1:
         return f"HIBA: a keresett szöveg {n}x szerepel, pontosan 1 kell"
-    p.write_text(text.replace(old, new, 1))
+    p.write_text(text.replace(old, new, 1), encoding="utf-8")
     return f"módosítva: {path}"
 
 
-def run_bash(command):
+def run_shell(command):
+    parancs = ["powershell", "-NoProfile", "-NonInteractive", "-Command", command] if WINDOWS else command
     try:
-        r = subprocess.run(command, shell=True, capture_output=True, text=True, timeout=300)
+        r = subprocess.run(parancs, shell=not WINDOWS, capture_output=True, text=True, encoding="utf-8",
+                           errors="replace", timeout=300)
     except subprocess.TimeoutExpired:
         return "HIBA: időtúllépés (300 s)"
     return clip(f"exit={r.returncode}\n{r.stdout}{r.stderr}")
 
 
-FUNCS = {f.__name__: f for f in (read_file, list_dir, write_file, edit_file, run_bash)}
-RISKY = {"write_file", "edit_file", "run_bash"}
+FUNCS = {f.__name__: f for f in (read_file, list_dir, write_file, edit_file, run_shell)}
+RISKY = {"write_file", "edit_file", "run_shell"}
 
 
 def describe(name, args):
-    if name == "run_bash":
+    if name == "run_shell":
         return f"$ {args.get('command')}"
     if name == "edit_file":
         return f"{args.get('path')}\n--- régi\n{args.get('old')}\n+++ új\n{args.get('new')}"
@@ -154,17 +160,34 @@ def turn(messages, auto):
             messages.append({"role": "tool", "tool_name": fn["name"], "content": str(out)})
 
 
+def biztonsagos_kor(messages, auto):
+    try:
+        turn(messages, auto)
+    except KeyboardInterrupt:
+        print("\n[megszakítva]")
+    except urllib.error.HTTPError as e:
+        print(f"HIBA: Ollama: {e.read().decode(errors='replace') or e}", file=sys.stderr)
+        if e.code == 404:
+            print(f"Töltsd le a modellt: ollama pull {MODEL}", file=sys.stderr)
+    except OSError as e:
+        print(f"HIBA: Ollama nem érhető el ({HOST}): {e}", file=sys.stderr)
+
+
 def main():
     ap = argparse.ArgumentParser(prog="kovacs", description="Saját, helyi kódoló agent (Ollama).")
     ap.add_argument("prompt", nargs="*", help="egyszeri feladat; nélküle interaktív mód")
     ap.add_argument("-y", "--yes", action="store_true", help="írás/futtatás jóváhagyás nélkül")
     a = ap.parse_args()
-    messages = [{"role": "system", "content": SYSTEM.format(cwd=Path.cwd())}]
+    if WINDOWS:
+        os.system("")
+        sys.stdout.reconfigure(encoding="utf-8")
+    rendszer = "Windows" if WINDOWS else "Linux/Unix"
+    messages = [{"role": "system", "content": SYSTEM.format(cwd=Path.cwd(), rendszer=rendszer, shell=SHELL)}]
     if a.prompt:
         messages.append({"role": "user", "content": " ".join(a.prompt)})
-        turn(messages, a.yes)
+        biztonsagos_kor(messages, a.yes)
         return
-    print(f"kovács · {MODEL} · kilépés: Ctrl+D")
+    print(f"kovács · {MODEL} · kilépés: {'Ctrl+Z, Enter' if WINDOWS else 'Ctrl+D'}")
     while True:
         try:
             q = input("\033[1m› \033[0m").strip()
@@ -174,9 +197,4 @@ def main():
         if not q:
             continue
         messages.append({"role": "user", "content": q})
-        try:
-            turn(messages, a.yes)
-        except KeyboardInterrupt:
-            print("\n[megszakítva]")
-        except OSError as e:
-            print(f"HIBA: Ollama nem érhető el ({HOST}): {e}", file=sys.stderr)
+        biztonsagos_kor(messages, a.yes)
