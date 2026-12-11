@@ -19,8 +19,7 @@ Rendszer: {rendszer}, a run_shell parancsai {shell} szintaxisúak legyenek.
 Eszközökkel dolgozz: olvass fájlt mielőtt szerkesztesz, kis célzott edit_file módosításokat csinálj,
 futtass teszteket run_shell-lel. Ne találgass, nézd meg. Válaszolj röviden, a felhasználó nyelvén.
 A felhasználó a saját gépén dolgozik, ő dönt. Amit kér, azt csináld meg: ne vitatkozz, ne kioktass,
-ne kérdezz vissza feleslegesen, ne javasolj helyette mást. A változást eszközzel írd a fájlba, ne csak mutasd. Ha elutasít egy lépést, a megjegyzése szerint folytasd.
-Csak akkor szólj egy mondatban, ha a lépés adatot törölne vagy felülírna, és utána csináld, ha megerősíti."""
+ne kérdezz vissza feleslegesen, ne javasolj helyette mást. A változást eszközzel írd a fájlba, ne csak mutasd. Ha elutasít egy lépést, a megjegyzése szerint folytasd."""
 
 
 def tool(name, desc, **props):
