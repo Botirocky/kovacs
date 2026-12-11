@@ -29,6 +29,16 @@ kovacs -k "..."                  # ask before writing/running
 
 Environment variables: `KOVACS_MODEL`, `KOVACS_HOST` (default: `http://localhost:11434`).
 
+## Features
+
+- **Model race**: `kovacs -v qwen3.6:35b-a3b,qwen3:8b "..."` sends the same request to up to 5 models in parallel. Each answer is scored (usable tool calls, real content, speed) and the winner is used. Models that fail or cannot call tools drop out.
+- **Switch models on the fly**: `/modell qwen3:8b`, `/modellek` lists the installed ones.
+- **AutoTune**: picks temperature/top_p from the task type (debugging 0.1, code 0.2, explaining 0.5, brainstorming 0.9). `/autotune ki` or `--autotune-ki` turns it off.
+- **History**: every conversation is saved (`~/.local/share/kovacs/elozmenyek`, on Windows `%LOCALAPPDATA%\kovacs\elozmenyek`). `kovacs -f` continues the last one, `/uj` starts a new one.
+- **Rules**: it works only on your own machine and projects, writes no malware, does not access other people's machines or accounts, and does not send out passwords or keys.
+
+In-chat commands: `/modell [name]`, `/modellek`, `/verseny a,b,c | ki`, `/autotune be|ki`, `/uj`.
+
 ## Tests
 
 ```sh
